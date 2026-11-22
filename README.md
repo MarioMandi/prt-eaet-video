@@ -11,7 +11,9 @@ mobitelu i u uputi tjednog zadatka.
 1. **Dva neovisna okidača** pokreću `telefon/posao.sh`: Android posao 4711 (Termux:API, svakih sat
    vremena) i petlja unutar Termuxa (`telefon/petlja.sh`, svakih 15 min, bez wake-locka dok spava).
    Okidači se međusobno vraćaju preko `telefon/cuvar.sh`: Xiaomi briše Android posao kad prisilno
-   zaustavi Termux:API, pa ga petlja vraća jednom na sat; petlja se gasi kad se Termux zatvori, pa
+   zaustavi Termux:API, pa ga petlja vraća jednom na sat (provjeru preskače ako je Android posao
+   okinuo u zadnja 3 sata; čeka odgovor Termux:API do 120 s, jer se na Xiaomiju sporo budi);
+   petlja se gasi kad se Termux zatvori, pa
    je Android posao vraća pri svakom okidanju (u `tik.log`: `petlja=vracena`). Čuvar se pokreće i
    pri svakom otvaranju Termuxa (~/.bashrc) i nakon paljenja (Termux:Boot).
    Rad počinje samo u prozoru **nedjelja 12:00 – 21:30** (noću je mobitel u zrakoplovnom načinu),

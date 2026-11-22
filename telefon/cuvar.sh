@@ -21,10 +21,21 @@ JOB_ID=4711
 POSAO="$REPO/telefon/posao.sh"
 PID="$DIR/petlja.pid"
 
-posao_registriran() { timeout 20 termux-job-scheduler -p 2>/dev/null | grep -q "Job $JOB_ID"; }
+# Termux:API na Xiaomiju zna se buditi i 30-60 s (zamrznuta aplikacija, Doze). Prekratak timeout ubije
+# klijenta prije odgovora, pa Termux:API javi grešku "ResultReturner: Connection refused" (22.11.2026.).
+posao_registriran() { timeout 120 termux-job-scheduler -p 2>/dev/null | grep -q "Job $JOB_ID"; }
+# Je li Android posao okinuo u zadnja 3 sata (trag u tik.log)? Ako jest, sigurno je registriran
+# i ne treba buditi Termux:API samo radi provjere.
+posao_nedavno_okinuo() {
+  local t s
+  t=$(grep 'izvor=android' "$DIR/tik.log" 2>/dev/null | tail -1 | cut -c1-19)
+  [ -n "$t" ] || return 1
+  s=$(date -d "$t" +%s 2>/dev/null) || return 1
+  [ $(( $(date +%s) - s )) -lt 10800 ]
+}
 registriraj_posao() {
   command -v termux-job-scheduler >/dev/null || return 1
-  timeout 25 termux-job-scheduler --job-id $JOB_ID --script "$POSAO" --period-ms 3600000 \
+  timeout 120 termux-job-scheduler --job-id $JOB_ID --script "$POSAO" --period-ms 3600000 \
     --persisted true --network any >/dev/null 2>&1
   echo "$(date '+%Y-%m-%d %H:%M:%S') cuvar: Android posao $JOB_ID ponovno registriran" >> "$DIR/tik.log"
 }
@@ -62,6 +73,7 @@ pokreni_petlju() {
 
 case "${1:-}" in
   --samo-posao)
+    posao_nedavno_okinuo && exit 0
     posao_registriran || registriraj_posao
     exit 0 ;;
   --samo-petlja)
